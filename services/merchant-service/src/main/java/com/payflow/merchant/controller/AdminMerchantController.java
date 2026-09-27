@@ -8,7 +8,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -42,21 +42,21 @@ public class AdminMerchantController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
-    @PostMapping("/{merchantId}/approve")
+    @PutMapping ("/{merchantId}/approve")
     public ResponseEntity<ApiResponse<MerchantResponse>> approve(
         HttpServletRequest httpServletRequest,
-        @PathVariable UUID merchantId
+        @PathVariable("merchantId") UUID merchantId
     ) {
         RequestUser.requireRole(httpServletRequest, "ADMIN");
         MerchantResponse response = merchantService.approve(merchantId);
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
-    @PostMapping("/{merchantId}/reject")
+    @PutMapping("/{merchantId}/reject")
     public ResponseEntity<ApiResponse<MerchantResponse>> reject(
         HttpServletRequest httpServletRequest,
         @Valid @RequestBody RejectMerchantRequest request,
-        @PathVariable UUID merchantId
+        @PathVariable("merchantId") UUID merchantId
     ) {
         RequestUser.requireRole(httpServletRequest, "ADMIN");
         MerchantResponse response = merchantService.reject(merchantId, request);
