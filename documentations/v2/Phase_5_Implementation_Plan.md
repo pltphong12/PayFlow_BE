@@ -30,7 +30,7 @@ Code, Flyway migration và test hiện có luôn là nguồn sự thật nếu k
 | Bước | Trạng thái | Ghi chú |
 |---|---|---|
 | 1. Bootstrap Merchant Service | Hoàn thành | Module, Flyway schema, JPA entity/repository và persistence test đã có. |
-| 2. Merchant registration & approval | Chưa làm | Bước tiếp theo. |
+| 2. Merchant registration & approval | Hoàn thành | Register/profile/admin approval API, row lock và test service/controller đã có. |
 | 3. Merchant balance participant | Chưa làm | Internal API nhận credit pending balance. |
 | 4. QR payment Saga | Chưa làm | Mở rộng Transaction Service cho `QR_PAYMENT`. |
 | 5. QR generate & inspect | Chưa làm | Redis TTL, HMAC và ZXing. |
@@ -116,6 +116,13 @@ Admin reject
 - API contract dùng `ApiResponse`, validation và status code đúng.
 - Không thêm balance trước khi approve.
 - Test service/controller liên quan pass.
+
+### Đã kiểm chứng
+
+```text
+mvn -pl services/merchant-service -am test
+Tests run: 12, Failures: 0, Errors: 0
+```
 
 ## Bước 3 — Merchant balance participant
 

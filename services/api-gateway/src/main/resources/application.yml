@@ -39,7 +39,7 @@ spring:
             - id: merchant-service
               uri: ${MERCHANT_SERVICE_URI}
               predicates:
-                - Path=/api/v1/merchants/**,/api/v1/admin/merchants/**,/api/v1/qr/**,/api/v1/notifications/**
+                - Path=/api/v1/merchants/register,/api/v1/merchants/me,/api/v1/admin/merchants/**,/api/v1/qr/**,/api/v1/notifications/**,/api/v1/merchant/balance/**  
           globalcors:
             add-to-simple-url-handler-mapping: true
             cors-configurations:

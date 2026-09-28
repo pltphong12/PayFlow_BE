@@ -8,6 +8,10 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
+
+import com.payflow.common.exception.BusinessException;
+
 @Entity
 @Table(name = "merchant_balances")
 @Getter
@@ -44,6 +48,15 @@ public class MerchantBalance {
         this.merchantId = merchantId;
         this.pendingBalance = BigDecimal.ZERO;
         this.settledBalance = BigDecimal.ZERO;
+    }
+
+    public void creditPending(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "Credit amount must be greater than zero");
+        }
+        this.pendingBalance = this.pendingBalance.add(amount);
     }
 
     @PrePersist
