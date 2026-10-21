@@ -98,7 +98,7 @@ class MerchantPersistenceJpaTest {
             new MerchantBalance(merchant.getId())
         );
 
-        assertThat(migrationCount).isEqualTo(1);
+        assertThat(migrationCount).isEqualTo(2);
         assertThat(merchant.getStatus())
             .isEqualTo(MerchantStatus.PENDING_APPROVAL);
         assertThat(balance.getPendingBalance())
