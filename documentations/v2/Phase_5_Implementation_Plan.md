@@ -27,11 +27,13 @@ Code, Flyway migration và test hiện có luôn là nguồn sự thật nếu k
 
 ## Trạng thái hiện tại
 
+Đã hoàn thành bước 1–3. Bước tiếp theo là **Bước 4 — QR payment Saga**.
+
 | Bước | Trạng thái | Ghi chú |
 |---|---|---|
 | 1. Bootstrap Merchant Service | Hoàn thành | Module, Flyway schema, JPA entity/repository và persistence test đã có. |
 | 2. Merchant registration & approval | Hoàn thành | Register/profile/admin approval API, row lock và test service/controller đã có. |
-| 3. Merchant balance participant | Chưa làm | Internal API nhận credit pending balance. |
+| 3. Merchant balance participant | Hoàn thành | Có internal credit pending, ràng buộc DB chống cộng trùng và optimistic retry. Kết quả kiểm thử ghi ở Bước 3. |
 | 4. QR payment Saga | Chưa làm | Mở rộng Transaction Service cho `QR_PAYMENT`. |
 | 5. QR generate & inspect | Chưa làm | Redis TTL, HMAC và ZXing. |
 | 6. Atomic QR confirm | Chưa làm | Invariant concurrency trọng tâm. |
@@ -153,6 +155,20 @@ Merchant Service trở thành Saga participant: Transaction Service có thể cr
 - Internal route không có trong Gateway.
 - Không có public endpoint trực tiếp sửa Merchant balance.
 - Money mutation idempotent và concurrency-safe.
+
+### Phạm vi đã hoàn thành
+
+- Internal endpoint `PUT /api/v1/merchants/internal/{merchantId}/balances/pending/credit`.
+- Command `transactionId` + `amount`; response `merchantId`, `pendingBalance`, `version`.
+- Flyway `V2` tạo `merchant_pending_credit_mutations` với `UNIQUE (merchant_id, transaction_id)`.
+- `MerchantBalanceMutationService` credit pending trong local transaction: chỉ Merchant
+  `APPROVED`, retry optimistic lock tối đa 3 lần, duplicate `transactionId` không cộng lần hai.
+- Gateway chỉ expose `register`/`me`/admin; path `/api/v1/merchants/internal/**` không được route.
+
+### Kết quả kiểm thử
+
+- Lần chạy trước: `mvn -pl services/merchant-service -am test` ghi nhận 16 test Merchant Service pass.
+- Ngày 2026-12-25: chạy lại `mvn -B -ntp -pl services/merchant-service -am test`. Các test tích hợp PostgreSQL không khởi động được vì Testcontainers không kết nối được Docker.
 
 ## Bước 4 — QR payment Saga
 
