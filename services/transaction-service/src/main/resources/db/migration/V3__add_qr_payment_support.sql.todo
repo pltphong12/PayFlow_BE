@@ -1,0 +1,12 @@
+-- DRAFT ONLY: .sql.todo is not a Flyway SQL migration.
+-- Rename to the next available V{n}__add_qr_payment_support.sql only when implemented.
+-- TODO: Add merchant_id and qr_id as UUID columns without cross-service foreign keys.
+-- TODO: Permit nullable receiver_user_id for QR_PAYMENT only.
+-- TODO: Extend transactions_type_check with QR_PAYMENT.
+-- TODO: Add a conditional receiver CHECK:
+-- TRANSFER requires receiver_user_id, no merchant_id/qr_id, sender != receiver.
+-- QR_PAYMENT requires merchant_id and qr_id, no receiver_user_id.
+-- TODO: Preserve positive money, status and idempotency-key uniqueness constraints.
+-- TODO: Extend saga_steps_name_check with CREDIT_MERCHANT_PENDING.
+-- TODO: Decide QR operation/key binding with step 6 retry policy before adding QR uniqueness.
+-- TODO: Verify existing P2P rows remain valid and JPA ddl-auto=validate passes.
