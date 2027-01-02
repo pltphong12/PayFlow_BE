@@ -50,12 +50,13 @@ import org.springframework.web.client.ResourceAccessException;
         properties = {
                 "KAFKA_BOOTSTRAP_SERVERS=localhost:9092",
                 "WALLET_SERVICE_URI=http://localhost:8082",
+                "MERCHANT_SERVICE_URI=http://localhost:8084",
                 "spring.task.scheduling.enabled=false",
                 "payflow.outbox.poller-enabled=false"
         }
 )
 @Testcontainers
-class SagaOrchestratorIntegrationTest {
+class TransferSagaIntegrationTest {
 
     static {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
@@ -78,7 +79,7 @@ class SagaOrchestratorIntegrationTest {
     }
 
     @Autowired
-    SagaOrchestratorService sagaOrchestratorService;
+    TransferSagaService transferSagaService;
 
     @Autowired
     TransferTransactionRepository transactionRepository;
@@ -146,7 +147,7 @@ class SagaOrchestratorIntegrationTest {
                 1
         ));
 
-        var response = sagaOrchestratorService.transfer(
+        var response = transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -193,7 +194,7 @@ class SagaOrchestratorIntegrationTest {
                 eq(amount)
         )).thenThrow(conflict("Insufficient wallet balance"));
 
-        assertThatThrownBy(() -> sagaOrchestratorService.transfer(
+        assertThatThrownBy(() -> transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -260,7 +261,7 @@ class SagaOrchestratorIntegrationTest {
                 2
         ));
 
-        assertThatThrownBy(() -> sagaOrchestratorService.transfer(
+        assertThatThrownBy(() -> transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -306,13 +307,13 @@ class SagaOrchestratorIntegrationTest {
                 amount
         );
 
-        var first = sagaOrchestratorService.transfer(
+        var first = transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
                 idempotencyKey
         );
-        var replay = sagaOrchestratorService.transfer(
+        var replay = transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -357,14 +358,14 @@ class SagaOrchestratorIntegrationTest {
                 amount
         );
 
-        var first = sagaOrchestratorService.transfer(
+        var first = transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
                 idempotencyKey
         );
 
-        assertThatThrownBy(() -> sagaOrchestratorService.transfer(
+        assertThatThrownBy(() -> transferSagaService.transfer(
                 senderUserId,
                 UUID.randomUUID(),
                 amount,
@@ -400,7 +401,7 @@ class SagaOrchestratorIntegrationTest {
                 eq(amount)
         )).thenThrow(new ResourceAccessException("timeout"));
 
-        assertThatThrownBy(() -> sagaOrchestratorService.transfer(
+        assertThatThrownBy(() -> transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -454,7 +455,7 @@ class SagaOrchestratorIntegrationTest {
                 eq(amount)
         )).thenThrow(new ResourceAccessException("timeout"));
 
-        assertThatThrownBy(() -> sagaOrchestratorService.transfer(
+        assertThatThrownBy(() -> transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -559,7 +560,7 @@ class SagaOrchestratorIntegrationTest {
                 amount
         );
 
-        var response = sagaOrchestratorService.transfer(
+        var response = transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
@@ -580,7 +581,7 @@ class SagaOrchestratorIntegrationTest {
         UUID userId = UUID.randomUUID();
         String idempotencyKey = UUID.randomUUID().toString();
 
-        assertThatThrownBy(() -> sagaOrchestratorService.transfer(
+        assertThatThrownBy(() -> transferSagaService.transfer(
                 userId,
                 userId,
                 new BigDecimal("10000"),
@@ -614,14 +615,14 @@ class SagaOrchestratorIntegrationTest {
                 receiverWalletId,
                 amount
         );
-        var transfer = sagaOrchestratorService.transfer(
+        var transfer = transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,
                 idempotencyKey
         );
 
-        assertThatThrownBy(() -> sagaOrchestratorService.getTransfer(
+        assertThatThrownBy(() -> transferSagaService.getTransfer(
                 UUID.randomUUID(),
                 transfer.id()
         )).isInstanceOf(BusinessException.class)
@@ -714,7 +715,7 @@ class SagaOrchestratorIntegrationTest {
             Thread.currentThread().interrupt();
             throw new RuntimeException(exception);
         }
-        return sagaOrchestratorService.transfer(
+        return transferSagaService.transfer(
                 senderUserId,
                 receiverUserId,
                 amount,

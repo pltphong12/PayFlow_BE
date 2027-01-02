@@ -5,6 +5,7 @@ import com.payflow.transaction.client.WalletServiceClient;
 import com.payflow.transaction.client.dto.WalletLookupResponse;
 import com.payflow.transaction.dto.response.TransferResponse;
 import com.payflow.transaction.entity.TransferTransaction;
+import com.payflow.transaction.entity.TransactionType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,7 +20,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class SagaOrchestratorService {
+public class TransferSagaService {
 
     private final WalletServiceClient walletServiceClient;
     private final TransferSagaStateService sagaStateService;
@@ -187,6 +188,9 @@ public class SagaOrchestratorService {
     ) {
         TransferTransaction transaction =
             sagaStateService.getById(transactionId);
+        if (transaction.getType() != TransactionType.TRANSFER) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "Transfer transaction not found");
+        }
         // Check ownership
         boolean isParticipant = requesterUserId.equals(
             transaction.getSenderUserId()
@@ -209,7 +213,9 @@ public class SagaOrchestratorService {
         BigDecimal amount
     ) {
         // change status to compensating
-        sagaStateService.markCompensating(transactionId);
+        if (!sagaStateService.markCompensating(transactionId)) {
+            return toResponse(sagaStateService.getById(transactionId));
+        }
         log.info(
             "[SAGA] step=COMPENSATE_SENDER status=STARTED transactionId={}",
             transactionId
@@ -291,7 +297,8 @@ public class SagaOrchestratorService {
         BigDecimal amount
     ) {
         boolean sameSender = existingTransaction.getSenderUserId().equals(senderUserId);
-        boolean sameReceiver = existingTransaction.getReceiverUserId().equals(receiverUserId);
+        boolean sameReceiver = existingTransaction.getType() == TransactionType.TRANSFER
+            && existingTransaction.getReceiverUserId().equals(receiverUserId);
         boolean sameAmount = existingTransaction.getAmount().compareTo(amount) == 0;
 
         if (!sameSender || !sameReceiver || !sameAmount) {

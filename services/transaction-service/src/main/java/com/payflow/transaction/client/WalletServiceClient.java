@@ -6,10 +6,12 @@ import com.payflow.transaction.client.dto.WalletMutationRequest;
 import com.payflow.transaction.client.dto.WalletMutationResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.UUID;
 
 @Component
@@ -20,8 +22,12 @@ public class WalletServiceClient {
     public WalletServiceClient(
         @Value("${WALLET_SERVICE_URI}") String walletServiceUrl
     ) {
+        var requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
         this.restClient = RestClient.builder()
             .baseUrl(walletServiceUrl)
+            .requestFactory(requestFactory)
             .build();
     }
 

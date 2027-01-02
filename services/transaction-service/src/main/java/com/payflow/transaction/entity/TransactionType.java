@@ -1,5 +1,6 @@
 package com.payflow.transaction.entity;
 
 public enum TransactionType {
-    TRANSFER
+    TRANSFER,
+    QR_PAYMENT
 }

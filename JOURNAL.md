@@ -24,3 +24,8 @@
 - Hardening saga orchestration: idempotency race-safe, phân loại lỗi chưa xác định trả `503`, giữ recoverable state.
 - Chốt terminal outbox một lần bằng guard trong service + unique constraint DB.
 - Bài học: recovery/compensation cần no-op an toàn khi nhận replay để tránh phát event trùng.
+
+## Phase 5 - Bước 4, QR Payment Saga
+- Hai POST cùng key có thể cùng vượt qua lần tra cứu đầu. UNIQUE trong PostgreSQL chỉ cho một giao dịch được tạo và chạy debit.
+- Test cố ý làm lỗi commit sau khi đối tác xác nhận tiền đã thay đổi. API trước đó trả 500, nay trả 503 để Merchant tra cứu bằng key cũ.
+- Khi ghi Outbox thất bại, trạng thái cuối cũng rollback. Recovery gửi lại cùng transactionId. Test Wallet và Merchant kiểm tra số dư và ledger riêng để xác nhận lệnh lặp chỉ tác động một lần.

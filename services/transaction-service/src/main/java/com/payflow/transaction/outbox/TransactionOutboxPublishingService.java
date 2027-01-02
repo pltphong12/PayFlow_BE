@@ -2,6 +2,7 @@ package com.payflow.transaction.outbox;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.payflow.common.event.QrPaymentFinished;
 import com.payflow.common.event.TransferCompleted;
 import com.payflow.common.event.TransferFailed;
 import com.payflow.common.exception.BusinessException;
@@ -72,6 +73,14 @@ public class TransactionOutboxPublishingService {
                     event.eventId(),
                     event.transactionId()
                 );
+            } else if ("QrPaymentFinished".equals(outboxEvent.getEventType())) {
+                QrPaymentFinished event = objectMapper.readValue(
+                    outboxEvent.getPayload(),
+                    QrPaymentFinished.class
+                );
+                kafkaTemplate.send(transactionEventsTopic, event.transactionId().toString(), event).get();
+                log.info("Published QrPaymentFinished, eventId={}, transactionId={}",
+                    event.eventId(), event.transactionId());
             } else {
                 throw new IllegalStateException(
                     "Unsupported outbox event type: "

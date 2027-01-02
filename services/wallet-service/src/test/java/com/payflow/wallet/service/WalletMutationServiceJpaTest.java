@@ -2,6 +2,7 @@ package com.payflow.wallet.service;
 
 import com.payflow.common.exception.BusinessException;
 import com.payflow.wallet.WalletServiceApplication;
+import com.payflow.wallet.entity.LedgerEntryType;
 import com.payflow.wallet.repository.LedgerEntryRepository;
 import com.payflow.wallet.repository.WalletRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,6 +94,30 @@ class WalletMutationServiceJpaTest {
 
         assertThat(wallet.getBalance()).isEqualByComparingTo(amount);
         assertThat(ledgerEntryRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void replayedDebitAndRefundKeepOneLedgerEntryPerOperation() {
+        UUID userId = UUID.randomUUID();
+        UUID paymentId = UUID.randomUUID();
+        BigDecimal amount = new BigDecimal("50000.00");
+        walletService.createWalletIfAbsent(userId);
+        UUID walletId = walletRepository.findByUserId(userId).orElseThrow().getId();
+        walletMutationService.credit(walletId, UUID.randomUUID(), new BigDecimal("80000.00"));
+
+        walletMutationService.debit(walletId, paymentId, amount);
+        walletMutationService.debit(walletId, paymentId, amount);
+        assertThat(walletRepository.findById(walletId).orElseThrow().getBalance())
+                .isEqualByComparingTo("30000.00");
+
+        walletMutationService.credit(walletId, paymentId, amount);
+        walletMutationService.credit(walletId, paymentId, amount);
+        assertThat(walletRepository.findById(walletId).orElseThrow().getBalance())
+                .isEqualByComparingTo("80000.00");
+        assertThat(ledgerEntryRepository.findAll())
+                .filteredOn(entry -> paymentId.equals(entry.getTransactionId()))
+                .extracting(entry -> entry.getEntryType())
+                .containsExactlyInAnyOrder(LedgerEntryType.DEBIT, LedgerEntryType.CREDIT);
     }
 
     @Test

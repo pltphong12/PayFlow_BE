@@ -18,8 +18,13 @@ public class SagaRecoveryService {
 
     private final TransferSagaStateService sagaStateService;
     private final WalletServiceClient walletServiceClient;
+    private final QrPaymentSagaService qrPaymentSagaService;
 
     public void resume(TransferTransaction transaction) {
+        if (transaction.getType() == TransactionType.QR_PAYMENT) {
+            qrPaymentSagaService.resume(transaction.getId());
+            return;
+        }
         if (transaction.getStatus() == TransactionStatus.PENDING) {
             resumePending(transaction);
             return;
@@ -103,8 +108,9 @@ public class SagaRecoveryService {
             );
         } catch (RestClientResponseException exception) {
             if (exception.getStatusCode().is4xxClientError()) {
-                sagaStateService.markCompensating(transactionId);
-                resumeCompensation(transaction);
+                if (sagaStateService.markCompensating(transactionId)) {
+                    resumeCompensation(transaction);
+                }
                 return;
             }
             log.error(

@@ -27,14 +27,14 @@ Code, Flyway migration và test hiện có luôn là nguồn sự thật nếu k
 
 ## Trạng thái hiện tại
 
-Đã hoàn thành bước 1–3. Bước tiếp theo là **Bước 4 — QR payment Saga**.
+Đã hoàn thành bước 1–4. Bước tiếp theo là **Bước 5 — QR generate & inspect**.
 
 | Bước | Trạng thái | Ghi chú |
 |---|---|---|
 | 1. Bootstrap Merchant Service | Hoàn thành | Module, Flyway schema, JPA entity/repository và persistence test đã có. |
 | 2. Merchant registration & approval | Hoàn thành | Register/profile/admin approval API, row lock và test service/controller đã có. |
 | 3. Merchant balance participant | Hoàn thành | Có internal credit pending, ràng buộc DB chống cộng trùng và optimistic retry. Kết quả kiểm thử ghi ở Bước 3. |
-| 4. QR payment Saga | Chưa làm | Mở rộng Transaction Service cho `QR_PAYMENT`. |
+| 4. QR payment Saga | Hoàn thành | Transaction Service xử lý `QR_PAYMENT`, recovery và API nội bộ. Xem kết quả kiểm thử ở Bước 4. |
 | 5. QR generate & inspect | Chưa làm | Redis TTL, HMAC và ZXing. |
 | 6. Atomic QR confirm | Chưa làm | Invariant concurrency trọng tâm. |
 | 7. SSE notification | Chưa làm | In-memory emitter, bắt buộc cleanup. |
@@ -201,6 +201,31 @@ merchant thất bại xác định.
 
 - Transfer P2P regression vẫn pass.
 - Không mark `COMPLETED` trước khi merchant credit được xác nhận.
+
+### Phạm vi đã hoàn thành
+
+- Migration V3 và V4 bổ sung người nhận Merchant, mã QR, step credit và thời hạn
+  giữ quyền xử lý cho QR recovery.
+- Transaction Service lưu Saga, điều phối debit, credit pending và hoàn tiền.
+  Trạng thái cuối và event `QrPaymentFinished` được ghi trong cùng transaction.
+- Merchant có thể gọi POST `/api/v1/transactions/internal/qr-payments` và GET
+  `/api/v1/transactions/internal/qr-payments/status` với cùng `Idempotency-Key`.
+  Hai API yêu cầu `X-Internal-Token` từ `QR_PAYMENT_INTERNAL_TOKEN`.
+- Nếu PostgreSQL từ chối ghi sau khi participant đã xác nhận, POST trả 503.
+  Recovery dùng lại `transactionId` và tiếp tục từ trạng thái đã commit.
+- Hướng dẫn theo từng checkpoint nằm trong `Phase_5_Step_4_Preparation.md`.
+
+### Kết quả kiểm thử
+
+Ngày 2027-01-02, `mvn -B -ntp verify` chạy thành công 98 test, 0 lỗi, 0 bỏ qua.
+Transaction Service có 52 test, gồm 21 test QR Saga và 11 test P2P. Các test
+Saga giả lập HTTP với PostgreSQL Testcontainers. Test riêng tại Wallet và
+Merchant xác nhận debit, refund và credit lặp chỉ thay đổi số dư một lần.
+Test Gateway xác nhận hai đường dẫn nội bộ trả 404.
+
+Hai POST cùng key chỉ tạo một giao dịch. Việc chặn hai Customer xác nhận cùng
+một QR với key khác nhau thuộc bước 6. Tại bước đó, Merchant sẽ gọi API nội bộ
+sau khi xác nhận QR thành công.
 
 ## Bước 5 — QR generate & inspect
 

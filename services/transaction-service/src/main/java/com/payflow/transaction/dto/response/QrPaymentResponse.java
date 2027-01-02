@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Draft response; map only persisted Saga state when implemented. */
 public record QrPaymentResponse(
     UUID id,
     TransactionType type,

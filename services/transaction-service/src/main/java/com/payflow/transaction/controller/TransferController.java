@@ -5,7 +5,7 @@ import com.payflow.common.exception.BusinessException;
 import com.payflow.transaction.config.RequestUser;
 import com.payflow.transaction.dto.request.CreateTransferRequest;
 import com.payflow.transaction.dto.response.TransferResponse;
-import com.payflow.transaction.service.SagaOrchestratorService;
+import com.payflow.transaction.service.TransferSagaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/transfers")
 public class TransferController {
 
-    private final SagaOrchestratorService sagaOrchestratorService;
+    private final TransferSagaService transferSagaService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<TransferResponse>> createTransfer(
@@ -41,7 +41,7 @@ public class TransferController {
 
         UUID senderId = RequestUser.requireUserId(httpServletRequest);
 
-        TransferResponse response = sagaOrchestratorService.transfer(
+        TransferResponse response = transferSagaService.transfer(
             senderId,
             request.receiverUserId(),
             request.amount(),
@@ -58,7 +58,7 @@ public class TransferController {
     ) {
         UUID requesterUserId = RequestUser.requireUserId(httpServletRequest);
 
-        TransferResponse response = sagaOrchestratorService.getTransfer(
+        TransferResponse response = transferSagaService.getTransfer(
             requesterUserId,
             transactionId);
         return ResponseEntity.ok(ApiResponse.ok(response));
